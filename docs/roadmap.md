@@ -24,3 +24,76 @@
 - Moderasi konten dan CMS latihan
 - Sinkronisasi offline ringan
 - Optimasi asset CDN dan monitoring error
+
+
+Role User:
+- Super Admin
+- Guru
+- Orang Tua
+- Siswa
+
+Modul Belajar:
+- Bahasa / Literacy
+- Numerasi / Mathematics
+- Kognitif / Problem Solving
+- Motorik Halus & Kasar
+- Sosial Emosional
+- Seni / Creative Expression
+- Understanding the World
+
+Jenjang:
+1. PAUD     usia 3-4 tahun
+2. TK A     usia 4-5 tahun
+3. TK B     usia 5-6 tahun
+
+Cambridge Early Years untuk usia 3–6 tahun fokus pada perkembangan anak secara holistik, bukan hanya akademik. Area utamanya mencakup physical, cognitive, language & communication, social/emotional development, dan kurikulumnya memang untuk usia 3–6 tahun.
+
+multi user login dengan role-based access control (RBAC) untuk Super Admin, Admin Sekolah, Guru, Orang Tua, dan Siswa. Setiap role memiliki dashboard dan fitur yang disesuaikan dengan kebutuhan mereka.
+
+fitur utama sistem:
+1. Manajemen Siswa
+- data siswa
+- jenjang
+- kelas
+- wali murid
+- progress belajar
+
+2. Manajemen Guru
+- guru per kelas
+- akses membuat materi
+- akses melihat hasil siswa
+
+3. Bank Soal / Aktivitas
+- jenjang: PAUD, TK A, TK B
+- kategori: angka, warna, huruf, bentuk, emosi, motorik
+- tipe soal:
+  - pilih gambar
+  - cocokkan gambar
+  - dengarkan suara
+  - drag and drop
+  - tracing huruf/angka
+  - tebak warna
+  - menyusun urutan
+
+4. Kurikulum Mapping
+- setiap soal dikaitkan ke:
+  - jenjang
+  - usia
+  - domain perkembangan
+  - learning objective
+  - tingkat kesulitan
+
+5. Assessment
+- bukan nilai 0–100 saja
+- gunakan:
+  - Belum Berkembang
+  - Mulai Berkembang
+  - Berkembang Sesuai Harapan
+  - Sangat Berkembang
+
+6. Laporan Orang Tua
+- progress mingguan
+- kekuatan anak
+- area yang perlu dilatih
+- rekomendasi aktivitas di rumah
+
