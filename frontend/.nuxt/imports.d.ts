@@ -32,4 +32,5 @@ export { useApi } from '../composables/useApi';
 export { useBackendFallbacks, DashboardSummary, Attempt, ExerciseItem, MediaAssetItem, ChildProfile } from '../composables/useBackendFallbacks';
 export { useChildrenContext } from '../composables/useChildrenContext';
 export { useLearningData, LearningTrack, ModuleBlueprint } from '../composables/useLearningData';
+export { useNuxtDevTools } from '../node_modules/@nuxt/devtools/dist/runtime/use-nuxt-devtools';
 export { definePageMeta } from '../node_modules/nuxt/dist/pages/runtime/composables';
