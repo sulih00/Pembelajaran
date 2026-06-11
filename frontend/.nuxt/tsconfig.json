@@ -99,7 +99,7 @@
         "./imports"
       ],
       "#app-manifest": [
-        "./manifest/meta/dev"
+        "./manifest/meta/55e63582-3d70-4438-b95c-1be033f8815a.json"
       ],
       "#build": [
         "."
@@ -154,6 +154,6 @@
     "../node_modules/nuxt/node_modules",
     "../node_modules/@nuxt/devtools/runtime/server",
     "../node_modules/@nuxt/telemetry/runtime/server",
-    "dev"
+    "../.output"
   ]
 }
