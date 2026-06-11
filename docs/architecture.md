@@ -24,12 +24,12 @@ Arsitektur di README cukup ambisius untuk versi pertama. Jika semua fitur dikerj
   - `service` untuk business rules
   - `models` untuk DTO dan entity
   - `repository` untuk akses Supabase PostgreSQL
-  - `storage` untuk upload media ke R2
+  - `storage` untuk upload media ke Supabase Storage atau storage lokal scaffold
 
 ### Infra
 
 - `Supabase PostgreSQL` untuk user, sesi, hasil latihan, reward
-- `Cloudflare R2` untuk hasil PNG, audio, video
+- `Supabase Storage` untuk hasil PNG, audio, video
 - `JWT + refresh token` untuk parent login
 - `Redis` opsional hanya setelah benar-benar ada bottleneck session/cache
 
@@ -38,7 +38,7 @@ Arsitektur di README cukup ambisius untuk versi pertama. Jika semua fitur dikerj
 1. Anak menyelesaikan aktivitas di frontend.
 2. Frontend mengubah hasil canvas ke PNG.
 3. Backend menerima multipart upload.
-4. Backend mengunggah file ke R2.
+4. Backend mengunggah file ke Supabase Storage atau penyimpanan lokal scaffold.
 5. Backend menyimpan metadata hasil, skor, dan URL file ke Supabase PostgreSQL.
 6. Dashboard orang tua membaca ringkasan progres dari backend.
 

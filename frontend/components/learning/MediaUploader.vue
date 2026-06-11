@@ -17,6 +17,7 @@ const props = defineProps<{
   assetType: string
   buttonLabel?: string
   getDataUrl: () => string
+  exerciseAttemptId?: string
 }>()
 
 const { apiFetch } = useApi()
@@ -40,6 +41,11 @@ const upload = async () => {
     return
   }
 
+  if (!props.exerciseAttemptId) {
+    status.value = 'Rekam latihan dulu agar PNG bisa terhubung ke attempt yang benar.'
+    return
+  }
+
   const dataUrl = props.getDataUrl()
   if (!dataUrl) {
     status.value = 'PNG belum tersedia dari kanvas.'
@@ -55,6 +61,9 @@ const upload = async () => {
     formData.append('file', blob, `${props.assetType}.png`)
     formData.append('asset_type', props.assetType)
     formData.append('child_id', activeChildId.value)
+    if (props.exerciseAttemptId) {
+      formData.append('exercise_attempt_id', props.exerciseAttemptId)
+    }
 
     const response = await apiFetch<{ asset: UploadedAsset; message: string }>('/media/upload', {
       method: 'POST',
@@ -62,7 +71,7 @@ const upload = async () => {
     })
 
     uploadedAsset.value = response.asset
-    status.value = `PNG berhasil diunggah untuk ${activeChild.value?.full_name || 'anak aktif'}.`
+    status.value = `PNG berhasil diunggah untuk ${activeChild.value?.full_name || 'anak aktif'}${props.exerciseAttemptId ? ' dan terhubung ke latihan.' : '.'}`
   } catch {
     status.value = 'Upload belum berhasil, tetapi alur frontend sudah terhubung.'
   } finally {

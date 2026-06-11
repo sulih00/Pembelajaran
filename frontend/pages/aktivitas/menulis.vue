@@ -11,8 +11,13 @@ type TracingStudioRef = {
   exportImageDataUrl: () => string
 }
 
+type AttemptResponse = {
+  id: string
+}
+
 const { exercisesBySlug } = useBackendFallbacks()
 const studioRef = ref<TracingStudioRef | null>(null)
+const latestAttemptId = ref('')
 const tracingPayload = ref({
   score: 40,
   stars_earned: 1,
@@ -29,6 +34,10 @@ const updateTracingPayload = (payload: Record<string, unknown>) => {
 
 const getTracingDataUrl = () => {
   return studioRef.value?.exportImageDataUrl() || ''
+}
+
+const handleAttemptSaved = (attempt: AttemptResponse) => {
+  latestAttemptId.value = attempt.id
 }
 </script>
 
@@ -52,11 +61,13 @@ const getTracingDataUrl = () => {
             exercise-id="ex-trace-a"
             button-label="Rekam Hasil Tracing"
             :payload="tracingPayload"
+            @saved="handleAttemptSaved"
           />
           <MediaUploader
             asset-type="tracing-result"
             button-label="Unggah PNG Tracing"
             :get-data-url="getTracingDataUrl"
+            :exercise-attempt-id="latestAttemptId"
           />
         </article>
       </div>

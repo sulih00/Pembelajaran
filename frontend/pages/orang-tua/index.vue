@@ -11,7 +11,8 @@ const { activeChild, activeChildId } = await useChildrenContext()
 const {
   dashboardSummary: fallbackSummary,
   dashboardActivities: fallbackActivities,
-  recommendations: fallbackRecommendations
+  recommendations: fallbackRecommendations,
+  mediaAssets: fallbackMediaAssets
 } = useBackendFallbacks()
 
 type SummaryResponse = {
@@ -35,6 +36,16 @@ type ActivitiesResponse = {
 
 type RecommendationsResponse = {
   recommendations: string[]
+}
+
+type MediaResponse = {
+  assets: {
+    id: string
+    asset_type: string
+    public_url: string
+    mime_type: string
+    exercise_attempt_id?: string
+  }[]
 }
 
 const { data: summaryData } = await useAsyncData('dashboard-summary', async () => {
@@ -66,6 +77,16 @@ const { data: recommendationsData } = await useAsyncData('dashboard-recommendati
   }
 })
 
+const { data: mediaData } = await useAsyncData('dashboard-media', async () => {
+  try {
+    return await apiFetch<MediaResponse>(`/children/${activeChildId.value}/media`)
+  } catch {
+    return {
+      assets: fallbackMediaAssets.filter((asset) => asset.child_id === (activeChildId.value || 'child-1'))
+    }
+  }
+}, { watch: [activeChildId] })
+
 const liveMilestones = computed(() => [
   { label: 'Bintang hari ini', value: summaryData.value?.stars_today ?? milestones[0].value },
   { label: 'Durasi fokus', value: `${summaryData.value?.duration_minutes ?? 22} menit` },
@@ -75,6 +96,8 @@ const liveMilestones = computed(() => [
 
 const activityCards = computed(() => activitiesData.value?.activities ?? fallbackActivities)
 const recommendationList = computed(() => recommendationsData.value?.recommendations ?? fallbackRecommendations)
+const mediaCards = computed(() => mediaData.value?.assets ?? fallbackMediaAssets)
+const mediaBaseUrl = useRuntimeConfig().public.apiBase.replace(/\/api\/v1$/, '')
 </script>
 
 <template>
@@ -129,6 +152,19 @@ const recommendationList = computed(() => recommendationsData.value?.recommendat
             <div v-for="activity in activityCards" :key="activity.id" class="activity-item">
               <strong>{{ activity.exercise_id }}</strong>
               <span>Skor {{ activity.score }} • {{ activity.stars_earned }} bintang • {{ activity.duration_seconds }} detik</span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="lower-grid">
+        <article class="glass section-card">
+          <h2 class="section-title">Hasil Karya Terakhir</h2>
+          <div class="media-list">
+            <div v-for="asset in mediaCards" :key="asset.id" class="media-item">
+              <strong>{{ asset.asset_type }}</strong>
+              <span>{{ asset.exercise_attempt_id || 'tanpa attempt' }}</span>
+              <a :href="`${mediaBaseUrl}${asset.public_url}`" target="_blank" rel="noreferrer">Buka hasil</a>
             </div>
           </div>
         </article>
@@ -193,6 +229,25 @@ small {
 }
 
 .activity-item span {
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.media-list {
+  display: grid;
+  gap: 14px;
+}
+
+.media-item {
+  padding: 16px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.64);
+  display: grid;
+  gap: 6px;
+}
+
+.media-item span,
+.media-item a {
   color: var(--muted);
   font-weight: 800;
 }

@@ -21,6 +21,7 @@ type Server struct {
 	catalog     *service.CatalogService
 	parents     *service.ParentService
 	attempts    *service.AttemptService
+	media       *service.MediaService
 	mediaMu     sync.RWMutex
 	mediaAssets map[string]MediaRecord
 }
@@ -40,10 +41,12 @@ func NewServer(db *pgxpool.Pool) *Server {
 	var childrenRepo *postgres.ChildrenRepository
 	var attemptsRepo *postgres.AttemptsRepository
 	var dashboardRepo *postgres.DashboardRepository
+	var mediaRepo *postgres.MediaRepository
 	if db != nil {
 		childrenRepo = postgres.NewChildrenRepository(db)
 		attemptsRepo = postgres.NewAttemptsRepository(db)
 		dashboardRepo = postgres.NewDashboardRepository(db)
+		mediaRepo = postgres.NewMediaRepository(db)
 	}
 	server := &Server{
 		router:      router,
@@ -51,6 +54,7 @@ func NewServer(db *pgxpool.Pool) *Server {
 		catalog:     service.NewCatalogService(),
 		parents:     service.NewParentService(childrenRepo, dashboardRepo),
 		attempts:    service.NewAttemptService(attemptsRepo),
+		media:       service.NewMediaService(mediaRepo),
 		mediaAssets: map[string]MediaRecord{},
 	}
 
@@ -153,4 +157,16 @@ func (s *Server) findMediaRecord(id string) (MediaRecord, bool) {
 
 	record, ok := s.mediaAssets[id]
 	return record, ok
+}
+
+func (m MediaRecord) toAsset() map[string]string {
+	return map[string]string{
+		"id":                  m.ID,
+		"asset_type":          m.AssetType,
+		"public_url":          m.PublicURL,
+		"mime_type":           m.MimeType,
+		"storage_key":         m.StorageKey,
+		"child_id":            m.ChildID,
+		"exercise_attempt_id": m.ExerciseAttempt,
+	}
 }

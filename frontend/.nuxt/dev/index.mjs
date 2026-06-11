@@ -1150,7 +1150,22 @@ const plugins = [
 _M2x2reajcVUWx8vXX4QOuOnpPDo71tJX6AGxscRhk
 ];
 
-const assets = {};
+const assets = {
+  "/index.mjs": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"125c2-fu9vXGbTekZDpEloGrzCuC7Jt1g\"",
+    "mtime": "2026-06-11T03:43:22.609Z",
+    "size": 75202,
+    "path": "index.mjs"
+  },
+  "/index.mjs.map": {
+    "type": "application/json",
+    "etag": "\"45f9c-wa56HhMc4Jj6EOuN+frxw+B1I8I\"",
+    "mtime": "2026-06-11T03:43:22.610Z",
+    "size": 286620,
+    "path": "index.mjs.map"
+  }
+};
 
 function readAsset (id) {
   const serverDir = dirname$1(fileURLToPath(globalThis._importMeta_.url));

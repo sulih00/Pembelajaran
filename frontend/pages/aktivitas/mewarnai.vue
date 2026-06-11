@@ -11,8 +11,13 @@ type ColoringStudioRef = {
   exportImageDataUrl: () => string
 }
 
+type AttemptResponse = {
+  id: string
+}
+
 const { exercisesBySlug } = useBackendFallbacks()
 const studioRef = ref<ColoringStudioRef | null>(null)
+const latestAttemptId = ref('')
 const coloringPayload = ref({
   score: 45,
   stars_earned: 1,
@@ -29,6 +34,10 @@ const updateColoringPayload = (payload: Record<string, unknown>) => {
 
 const getColoringDataUrl = () => {
   return studioRef.value?.exportImageDataUrl() || ''
+}
+
+const handleAttemptSaved = (attempt: AttemptResponse) => {
+  latestAttemptId.value = attempt.id
 }
 </script>
 
@@ -52,11 +61,13 @@ const getColoringDataUrl = () => {
             exercise-id="ex-color-animal"
             button-label="Rekam Hasil Mewarnai"
             :payload="coloringPayload"
+            @saved="handleAttemptSaved"
           />
           <MediaUploader
             asset-type="coloring-result"
             button-label="Unggah PNG Mewarnai"
             :get-data-url="getColoringDataUrl"
+            :exercise-attempt-id="latestAttemptId"
           />
         </article>
       </div>

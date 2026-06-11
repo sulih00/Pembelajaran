@@ -25,6 +25,16 @@ export type ExerciseItem = {
   kind: string
 }
 
+export type MediaAssetItem = {
+  id: string
+  asset_type: string
+  public_url: string
+  mime_type: string
+  storage_key?: string
+  child_id?: string
+  exercise_attempt_id?: string
+}
+
 export type ChildProfile = {
   id: string
   parent_id: string
@@ -108,5 +118,26 @@ export const useBackendFallbacks = () => {
     ]
   }
 
-  return { dashboardSummary, dashboardActivities, recommendations, trackCatalog, exercisesBySlug, children }
+  const mediaAssets: MediaAssetItem[] = [
+    {
+      id: 'media-1',
+      asset_type: 'coloring-result',
+      public_url: '/uploads/example-coloring.png',
+      mime_type: 'image/png',
+      storage_key: 'tmp_uploads/example-coloring.png',
+      child_id: 'child-1',
+      exercise_attempt_id: 'attempt-1'
+    },
+    {
+      id: 'media-2',
+      asset_type: 'tracing-result',
+      public_url: '/uploads/example-tracing.png',
+      mime_type: 'image/png',
+      storage_key: 'tmp_uploads/example-tracing.png',
+      child_id: 'child-1',
+      exercise_attempt_id: 'attempt-2'
+    }
+  ]
+
+  return { dashboardSummary, dashboardActivities, recommendations, trackCatalog, exercisesBySlug, children, mediaAssets }
 }

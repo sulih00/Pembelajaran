@@ -10,6 +10,16 @@ type AttemptPayload = {
   completed?: boolean
 }
 
+type AttemptResponse = {
+  id: string
+  child_id: string
+  exercise_id: string
+  score: number
+  stars_earned: number
+  duration_seconds: number
+  status: string
+}
+
 const props = defineProps<{
   childId?: string
   exerciseId: string
@@ -17,9 +27,14 @@ const props = defineProps<{
   payload?: AttemptPayload
 }>()
 
+const emit = defineEmits<{
+  saved: [attempt: AttemptResponse]
+}>()
+
 const { apiFetch } = useApi()
 const { activeChildId, activeChild } = await useChildrenContext()
 const state = ref<'idle' | 'saving' | 'saved' | 'fallback'>('idle')
+const lastAttempt = ref<AttemptResponse | null>(null)
 
 const resolvedChildId = computed(() => props.childId || activeChildId.value)
 const resolvedPayload = computed(() => ({
@@ -38,7 +53,7 @@ const submitAttempt = async () => {
   state.value = 'saving'
 
   try {
-    await apiFetch('/exercise-attempts', {
+    const response = await apiFetch<AttemptResponse>('/exercise-attempts', {
       method: 'POST',
       body: {
         child_id: resolvedChildId.value,
@@ -49,6 +64,8 @@ const submitAttempt = async () => {
         completed: resolvedPayload.value.completed
       }
     })
+    lastAttempt.value = response
+    emit('saved', response)
     state.value = 'saved'
   } catch {
     state.value = 'fallback'
@@ -57,7 +74,7 @@ const submitAttempt = async () => {
 
 const statusText = computed(() => {
   if (state.value === 'saved') {
-    return 'Latihan berhasil direkam ke backend.'
+    return `Latihan berhasil direkam ke backend${lastAttempt.value?.id ? ` (${lastAttempt.value.id})` : ''}.`
   }
 
   if (state.value === 'fallback') {

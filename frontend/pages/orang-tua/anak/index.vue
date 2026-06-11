@@ -3,10 +3,11 @@ import { computed, reactive, ref, watch } from 'vue'
 import AppShell from '~/components/layout/AppShell.vue'
 import { useApi } from '~/composables/useApi'
 import { useChildrenContext } from '~/composables/useChildrenContext'
-import type { ChildProfile } from '~/composables/useBackendFallbacks'
+import { useBackendFallbacks, type ChildProfile } from '~/composables/useBackendFallbacks'
 
 const { apiFetch } = useApi()
 const { children, activeChild, activeChildId, refresh, setActiveChild } = await useChildrenContext()
+const { mediaAssets: fallbackMediaAssets } = useBackendFallbacks()
 
 const savingCreate = ref(false)
 const savingEdit = ref(false)
@@ -44,6 +45,34 @@ watch(
 
 const childCards = computed(() => children.value as ChildProfile[])
 const parentIdForCreate = computed(() => activeChild.value?.parent_id || childCards.value[0]?.parent_id || 'parent-1')
+const mediaBaseUrl = useRuntimeConfig().public.apiBase.replace(/\/api\/v1$/, '')
+
+type MediaResponse = {
+  assets: {
+    id: string
+    asset_type: string
+    public_url: string
+    mime_type: string
+    exercise_attempt_id?: string
+    child_id?: string
+  }[]
+}
+
+const { data: mediaData, refresh: refreshMedia } = await useAsyncData('children-media-history', async () => {
+  if (!activeChildId.value) {
+    return { assets: [] }
+  }
+
+  try {
+    return await apiFetch<MediaResponse>(`/children/${activeChildId.value}/media`)
+  } catch {
+    return {
+      assets: fallbackMediaAssets.filter((asset) => asset.child_id === activeChildId.value)
+    }
+  }
+}, { watch: [activeChildId] })
+
+const mediaCards = computed(() => mediaData.value?.assets ?? [])
 
 const createChild = async () => {
   savingCreate.value = true
@@ -62,6 +91,7 @@ const createChild = async () => {
     })
 
     await refresh()
+    await refreshMedia()
     setActiveChild(child.id)
 
     createForm.full_name = ''
@@ -97,6 +127,7 @@ const updateChild = async () => {
     })
 
     await refresh()
+    await refreshMedia()
     editStatus.value = 'Perubahan profil berhasil disimpan.'
   } catch {
     editStatus.value = 'Perubahan belum tersimpan ke backend, tetapi alur edit sudah terhubung.'
@@ -159,6 +190,19 @@ const updateChild = async () => {
           </div>
         </article>
       </div>
+
+      <div class="lower-grid">
+        <article class="glass section-card">
+          <h2 class="section-title">Riwayat Media Anak</h2>
+          <div class="media-list">
+            <div v-for="asset in mediaCards" :key="asset.id" class="media-card">
+              <strong>{{ asset.asset_type }}</strong>
+              <span>{{ asset.exercise_attempt_id || 'tanpa attempt' }}</span>
+              <a :href="`${mediaBaseUrl}${asset.public_url}`" target="_blank" rel="noreferrer">Buka file</a>
+            </div>
+          </div>
+        </article>
+      </div>
     </section>
   </AppShell>
 </template>
@@ -210,5 +254,24 @@ const updateChild = async () => {
 
 .lower-grid {
   margin-top: 24px;
+}
+
+.media-list {
+  display: grid;
+  gap: 14px;
+}
+
+.media-card {
+  padding: 16px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.68);
+  display: grid;
+  gap: 6px;
+}
+
+.media-card span,
+.media-card a {
+  color: var(--muted);
+  font-weight: 800;
 }
 </style>

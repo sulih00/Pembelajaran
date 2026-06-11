@@ -43,6 +43,7 @@ func (s *Server) registerRoutes() {
 
 		v1.POST("/media/upload", s.uploadMedia)
 		v1.GET("/media/:mediaId", s.getMedia)
+		v1.GET("/children/:childId/media", s.listChildMedia)
 
 		v1.GET("/children/:childId/achievements", s.listAchievements)
 		v1.POST("/children/:childId/achievements/grant", s.grantAchievement)
@@ -235,32 +236,28 @@ func (s *Server) uploadMedia(c *gin.Context) {
 		ExerciseAttempt: c.PostForm("exercise_attempt_id"),
 	}
 	s.saveMediaRecord(record)
+	asset, persistErr := s.media.Create(c.Request.Context(), models.CreateMediaAssetInput{
+		ChildID:           record.ChildID,
+		ExerciseAttemptID: record.ExerciseAttempt,
+		AssetType:         record.AssetType,
+		StorageKey:        record.StorageKey,
+		PublicURL:         record.PublicURL,
+		MimeType:          record.MimeType,
+	})
+	if persistErr != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": persistErr.Error()})
+		return
+	}
 
 	c.JSON(http.StatusCreated, gin.H{
-		"message": "Media uploaded to local scaffold storage.",
-		"asset": gin.H{
-			"id":                  record.ID,
-			"asset_type":          record.AssetType,
-			"public_url":          record.PublicURL,
-			"mime_type":           record.MimeType,
-			"storage_key":         record.StorageKey,
-			"child_id":            record.ChildID,
-			"exercise_attempt_id": record.ExerciseAttempt,
-		},
+		"message": "Media uploaded and metadata persisted.",
+		"asset":   asset,
 	})
 }
 
 func (s *Server) getMedia(c *gin.Context) {
 	if record, ok := s.findMediaRecord(c.Param("mediaId")); ok {
-		c.JSON(http.StatusOK, gin.H{
-			"id":                  record.ID,
-			"asset_type":          record.AssetType,
-			"public_url":          record.PublicURL,
-			"mime_type":           record.MimeType,
-			"storage_key":         record.StorageKey,
-			"child_id":            record.ChildID,
-			"exercise_attempt_id": record.ExerciseAttempt,
-		})
+		c.JSON(http.StatusOK, record.toAsset())
 		return
 	}
 
@@ -276,6 +273,16 @@ func (s *Server) getMedia(c *gin.Context) {
 
 func (s *Server) listAchievements(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"achievements": s.parents.Achievements()})
+}
+
+func (s *Server) listChildMedia(c *gin.Context) {
+	assets, err := s.media.AssetsByChild(c.Request.Context(), c.Param("childId"))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"assets": assets})
 }
 
 func (s *Server) grantAchievement(c *gin.Context) {

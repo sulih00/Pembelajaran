@@ -178,7 +178,7 @@ declare global {
   export type { Component, ComponentPublicInstance, ComputedRef, ExtractPropTypes, ExtractPublicPropTypes, InjectionKey, PropType, Ref, MaybeRef, MaybeRefOrGetter, VNode } from '../../node_modules/vue'
   import('../../node_modules/vue')
   // @ts-ignore
-  export type { DashboardSummary, Attempt, ExerciseItem, ChildProfile } from '../../composables/useBackendFallbacks'
+  export type { DashboardSummary, Attempt, ExerciseItem, MediaAssetItem, ChildProfile } from '../../composables/useBackendFallbacks'
   import('../../composables/useBackendFallbacks')
   // @ts-ignore
   export type { LearningTrack, ModuleBlueprint } from '../../composables/useLearningData'

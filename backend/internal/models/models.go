@@ -49,10 +49,13 @@ type Achievement struct {
 }
 
 type MediaAsset struct {
-	ID        string `json:"id"`
-	AssetType string `json:"asset_type"`
-	PublicURL string `json:"public_url"`
-	MimeType  string `json:"mime_type"`
+	ID                string `json:"id"`
+	AssetType         string `json:"asset_type"`
+	PublicURL         string `json:"public_url"`
+	MimeType          string `json:"mime_type"`
+	StorageKey        string `json:"storage_key,omitempty"`
+	ChildID           string `json:"child_id,omitempty"`
+	ExerciseAttemptID string `json:"exercise_attempt_id,omitempty"`
 }
 
 type DashboardSummary struct {
@@ -92,4 +95,13 @@ type CompleteAttemptInput struct {
 	StarsEarned     *int     `json:"stars_earned"`
 	DurationSeconds *int     `json:"duration_seconds"`
 	CompletedAt     string   `json:"completed_at"`
+}
+
+type CreateMediaAssetInput struct {
+	ChildID           string `json:"child_id"`
+	ExerciseAttemptID string `json:"exercise_attempt_id"`
+	AssetType         string `json:"asset_type"`
+	StorageKey        string `json:"storage_key"`
+	PublicURL         string `json:"public_url"`
+	MimeType          string `json:"mime_type"`
 }

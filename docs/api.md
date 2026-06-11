@@ -29,6 +29,7 @@
 
 - `POST /api/v1/media/upload`
 - `GET /api/v1/media/:mediaId`
+- `GET /api/v1/children/:childId/media`
 
 ## Rewards
 
