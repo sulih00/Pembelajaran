@@ -1,0 +1,71 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import AppShell from '~/components/layout/AppShell.vue'
+import AttemptRecorder from '~/components/learning/AttemptRecorder.vue'
+import ExerciseFeed from '~/components/learning/ExerciseFeed.vue'
+import MediaUploader from '~/components/learning/MediaUploader.vue'
+import TracingStudio from '~/components/learning/TracingStudio.vue'
+import { useBackendFallbacks } from '~/composables/useBackendFallbacks'
+
+type TracingStudioRef = {
+  exportImageDataUrl: () => string
+}
+
+const { exercisesBySlug } = useBackendFallbacks()
+const studioRef = ref<TracingStudioRef | null>(null)
+const tracingPayload = ref({
+  score: 40,
+  stars_earned: 1,
+  duration_seconds: 5,
+  completed: false
+})
+
+const updateTracingPayload = (payload: Record<string, unknown>) => {
+  tracingPayload.value = {
+    ...tracingPayload.value,
+    ...payload
+  }
+}
+
+const getTracingDataUrl = () => {
+  return studioRef.value?.exportImageDataUrl() || ''
+}
+</script>
+
+<template>
+  <AppShell
+    title="Belajar Menulis"
+    subtitle="Halaman tracing khusus untuk huruf, angka, dan nantinya kata sederhana serta penilaian yang lebih akurat."
+  >
+    <TracingStudio ref="studioRef" @metrics="updateTracingPayload" />
+    <section class="shell section">
+      <div class="grid-two">
+        <article class="glass section-card">
+          <ExerciseFeed slug="menulis" :fallback-exercises="exercisesBySlug.menulis" />
+        </article>
+        <article class="glass section-card">
+          <h2 class="section-title">Rekam Aktivitas</h2>
+          <p class="section-copy">
+            Recorder ini sudah memakai skor, progres, dan durasi sesi tracing yang berasal dari kanvas aktif.
+          </p>
+          <AttemptRecorder
+            exercise-id="ex-trace-a"
+            button-label="Rekam Hasil Tracing"
+            :payload="tracingPayload"
+          />
+          <MediaUploader
+            asset-type="tracing-result"
+            button-label="Unggah PNG Tracing"
+            :get-data-url="getTracingDataUrl"
+          />
+        </article>
+      </div>
+    </section>
+  </AppShell>
+</template>
+
+<style scoped>
+.section {
+  padding: 18px 0;
+}
+</style>
