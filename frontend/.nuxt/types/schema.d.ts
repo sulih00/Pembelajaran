@@ -19,12 +19,20 @@ declare module 'nuxt/schema' {
       cdnURL: string,
    },
 
+   supabaseServiceRoleKey: string,
+
+   supabaseJwtSecret: string,
+
    nitro: {
       envPrefix: string,
    },
   }
   interface PublicRuntimeConfig {
    apiBase: string,
+
+   supabaseUrl: string,
+
+   supabaseAnonKey: string,
   }
 }
 declare module 'vue' {
