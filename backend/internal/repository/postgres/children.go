@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/example/playlab-paud/backend/internal/models"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -15,7 +16,7 @@ func NewChildrenRepository(db *pgxpool.Pool) *ChildrenRepository {
 	return &ChildrenRepository{db: db}
 }
 
-func (r *ChildrenRepository) List(ctx context.Context) ([]models.Child, error) {
+func (r *ChildrenRepository) ListByParent(ctx context.Context, parentID string) ([]models.Child, error) {
 	rows, err := r.db.Query(ctx, `
 		select
 			id::text,
@@ -25,8 +26,9 @@ func (r *ChildrenRepository) List(ctx context.Context) ([]models.Child, error) {
 			coalesce(avatar_url, ''),
 			learning_level
 		from children
+		where parent_id::text = $1
 		order by created_at desc
-	`)
+	`, parentID)
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +53,7 @@ func (r *ChildrenRepository) List(ctx context.Context) ([]models.Child, error) {
 	return children, rows.Err()
 }
 
-func (r *ChildrenRepository) GetByID(ctx context.Context, childID string) (models.Child, error) {
+func (r *ChildrenRepository) GetByIDForParent(ctx context.Context, parentID string, childID string) (models.Child, error) {
 	var child models.Child
 	err := r.db.QueryRow(ctx, `
 		select
@@ -63,7 +65,8 @@ func (r *ChildrenRepository) GetByID(ctx context.Context, childID string) (model
 			learning_level
 		from children
 		where id::text = $1
-	`, childID).Scan(
+		  and parent_id::text = $2
+	`, childID, parentID).Scan(
 		&child.ID,
 		&child.ParentID,
 		&child.FullName,
@@ -105,7 +108,7 @@ func (r *ChildrenRepository) Create(ctx context.Context, input models.CreateChil
 	return child, err
 }
 
-func (r *ChildrenRepository) Update(ctx context.Context, childID string, input models.UpdateChildInput) (models.Child, error) {
+func (r *ChildrenRepository) UpdateForParent(ctx context.Context, parentID string, childID string, input models.UpdateChildInput) (models.Child, error) {
 	var child models.Child
 	err := r.db.QueryRow(ctx, `
 		update children
@@ -115,6 +118,7 @@ func (r *ChildrenRepository) Update(ctx context.Context, childID string, input m
 			avatar_url = coalesce($4, avatar_url),
 			learning_level = coalesce($5, learning_level)
 		where id::text = $1
+		  and parent_id::text = $6
 		returning
 			id::text,
 			parent_id::text,
@@ -128,6 +132,7 @@ func (r *ChildrenRepository) Update(ctx context.Context, childID string, input m
 		input.BirthDate,
 		input.AvatarURL,
 		input.LearningLevel,
+		parentID,
 	).Scan(
 		&child.ID,
 		&child.ParentID,
@@ -138,4 +143,19 @@ func (r *ChildrenRepository) Update(ctx context.Context, childID string, input m
 	)
 
 	return child, err
+}
+
+func (r *ChildrenRepository) DeleteForParent(ctx context.Context, parentID string, childID string) error {
+	commandTag, err := r.db.Exec(ctx, `
+		delete from children
+		where id::text = $1
+		  and parent_id::text = $2
+	`, childID, parentID)
+	if err != nil {
+		return err
+	}
+	if commandTag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+	return nil
 }

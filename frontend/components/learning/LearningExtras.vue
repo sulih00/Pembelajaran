@@ -17,15 +17,17 @@ const scoreLabel = (index: number) => {
   <section class="shell section">
     <div class="grid-three">
       <article id="hitung" class="glass section-card panel">
+        <span class="eyebrow">Numerasi</span>
         <h2 class="section-title">Belajar Berhitung</h2>
         <p class="section-copy">Target hari ini: masukkan 5 apel ke keranjang dan sebutkan angkanya bersama.</p>
         <div class="count-play">
           <span v-for="item in 5" :key="item">🍎</span>
         </div>
-        <div class="pill">MVP berikutnya: drag and drop objek ke keranjang</div>
+        <div class="pill">Tahap lanjut: drag and drop objek ke keranjang</div>
       </article>
 
       <article id="membaca" class="glass section-card panel">
+        <span class="eyebrow">Literacy</span>
         <h2 class="section-title">Belajar Membaca</h2>
         <p class="section-copy">Vokal, konsonan, dan suku kata sederhana ditampilkan dengan audio pelafalan.</p>
         <div class="syllables">
@@ -39,6 +41,7 @@ const scoreLabel = (index: number) => {
       </article>
 
       <article class="glass section-card panel">
+        <span class="eyebrow">Reward</span>
         <h2 class="section-title">Puzzle & Reward</h2>
         <p class="section-copy">Sistem bintang, badge, dan sertifikat menjaga motivasi anak tetap stabil.</p>
         <div class="reward-row">
@@ -52,6 +55,7 @@ const scoreLabel = (index: number) => {
 
     <div class="grid-two lower-grid">
       <article id="kuis" class="glass section-card">
+        <span class="eyebrow">Quiz Cepat</span>
         <h2 class="section-title">Tebak Gambar</h2>
         <div class="quiz-list">
           <div v-for="(item, index) in quizItems" :key="item.emoji" class="quiz-item">
@@ -74,6 +78,7 @@ const scoreLabel = (index: number) => {
       </article>
 
       <article id="orang-tua" class="glass section-card">
+        <span class="eyebrow">Orang Tua</span>
         <h2 class="section-title">Dashboard Orang Tua</h2>
         <p class="section-copy">Progress disajikan singkat, visual, dan mudah dipantau tanpa membebani orang tua.</p>
         <div class="stats-list">
@@ -93,6 +98,7 @@ const scoreLabel = (index: number) => {
 
     <div class="grid-two lower-grid">
       <article id="puzzle" class="glass section-card">
+        <span class="eyebrow">Problem Solving</span>
         <h2 class="section-title">Puzzle Edukasi</h2>
         <p class="section-copy">
           Kerangka puzzle sudah disiapkan untuk huruf, angka, dan gambar hewan dengan potongan besar
@@ -106,10 +112,11 @@ const scoreLabel = (index: number) => {
       </article>
 
       <article class="glass section-card">
+        <span class="eyebrow">Gamifikasi</span>
         <h2 class="section-title">Reward System</h2>
         <p class="section-copy">
-          Bintang, badge, level, dan sertifikat digital akan ditopang oleh endpoint reward yang
-          sekarang sudah tersedia sebagai kerangka backend.
+          Bintang, badge, level, dan sertifikat digital ditata dulu di UI agar kontrak reward tidak
+          berubah-ubah saat endpoint final menyusul.
         </p>
         <div class="reward-row">
           <span>⭐</span>
@@ -125,6 +132,15 @@ const scoreLabel = (index: number) => {
 <style scoped>
 .section {
   padding: 18px 0 34px;
+}
+
+.eyebrow {
+  display: inline-flex;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 900;
 }
 
 .panel {
@@ -226,19 +242,6 @@ const scoreLabel = (index: number) => {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 10px;
-}
-
-.progress-wrap {
-  height: 14px;
-  border-radius: 999px;
-  background: #fff;
-  overflow: hidden;
-}
-
-.progress-bar {
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--peach), var(--mint));
 }
 
 small {

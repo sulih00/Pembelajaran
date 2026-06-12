@@ -2,6 +2,23 @@
 Bertindaklah sebagai Senior Product Manager, UI/UX Designer, dan Full Stack Developer.
 Buatkan aplikasi pembelajaran PAUD berbasis web yang modern, interaktif, dan ramah anak usia 3–6 tahun.
 
+## Localhost Cepat
+
+Kalau ingin mulai dari localhost dulu tanpa Supabase:
+
+1. `docker compose up -d postgres`
+2. Copy `.env.example` menjadi `.env`
+3. Jalankan backend dari folder `backend` dengan `go run ./cmd/server`
+4. Cek `http://localhost:8080/api/v1/health/db`
+
+Panduan lengkap ada di [docs/localhost-setup.md](/Applications/Documents/Pembelajaran/docs/localhost-setup.md).
+
+## Keamanan Environment
+
+- Gunakan `.env.example` sebagai template, lalu simpan secret nyata hanya di `.env` lokal yang sudah di-ignore git.
+- Jangan pernah menaruh connection string, password database, service role key, atau JWT secret ke file tracked.
+- Jika kredensial pernah masuk commit lama, anggap sudah bocor dan lakukan rotate key, bukan hanya edit file saat ini.
+
 Tujuan aplikasi:
 
 * Membantu anak belajar sambil bermain.

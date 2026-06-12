@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppShell from '~/components/layout/AppShell.vue'
+import AttemptHistory from '~/components/learning/AttemptHistory.vue'
 import AttemptRecorder from '~/components/learning/AttemptRecorder.vue'
 import ExerciseFeed from '~/components/learning/ExerciseFeed.vue'
 import { reactive } from 'vue'
@@ -9,9 +10,27 @@ import { useLearningData } from '~/composables/useLearningData'
 const { quizItems } = useLearningData()
 const { exercisesBySlug } = useBackendFallbacks()
 const selectedAnswers = reactive<Record<number, string>>({})
+const selectedExerciseId = ref('')
+const historyRef = ref<{ refresh: () => Promise<void> } | null>(null)
 
 const labelFor = (index: number) =>
   selectedAnswers[index] === quizItems[index].answer ? 'Benar' : 'Pilih jawaban'
+
+const quizPayload = computed(() => {
+  const correctAnswers = quizItems.filter((item, index) => selectedAnswers[index] === item.answer).length
+  const score = Math.round((correctAnswers / quizItems.length) * 100)
+
+  return {
+    score,
+    stars_earned: Math.min(5, Math.max(1, Math.round(score / 20))),
+    duration_seconds: Math.max(5, Object.keys(selectedAnswers).length * 6),
+    completed: Object.keys(selectedAnswers).length > 0
+  }
+})
+
+const handleAttemptSaved = () => {
+  historyRef.value?.refresh()
+}
 </script>
 
 <template>
@@ -33,11 +52,36 @@ const labelFor = (index: number) =>
               <strong>{{ labelFor(index) }}</strong>
             </div>
           </div>
-          <AttemptRecorder exercise-id="ex-guess-animal" button-label="Rekam Tebak Gambar" />
+          <div class="quiz-summary">
+            <span class="pill">Skor {{ quizPayload.score }}</span>
+            <span class="pill">{{ Object.keys(selectedAnswers).length }} jawaban dipilih</span>
+          </div>
+          <AttemptRecorder
+            :exercise-id="selectedExerciseId"
+            exercise-slug="tebak-gambar"
+            fallback-exercise-id="ex-guess-animal"
+            button-label="Rekam Tebak Gambar"
+            :payload="quizPayload"
+            @saved="handleAttemptSaved"
+          />
         </article>
 
         <article class="glass section-card">
-          <ExerciseFeed slug="tebak-gambar" :fallback-exercises="exercisesBySlug['tebak-gambar']" />
+          <ExerciseFeed
+            v-model:selected-exercise-id="selectedExerciseId"
+            slug="tebak-gambar"
+            :fallback-exercises="exercisesBySlug['tebak-gambar']"
+          />
+        </article>
+      </div>
+
+      <div class="lower-grid">
+        <article class="glass section-card">
+          <AttemptHistory
+            ref="historyRef"
+            :exercise-id="selectedExerciseId"
+            title="Riwayat Tebak Gambar dari Endpoint"
+          />
         </article>
       </div>
     </section>
@@ -47,6 +91,11 @@ const labelFor = (index: number) =>
 <style scoped>
 .section {
   padding: 18px 0;
+}
+
+.lower-grid,
+.quiz-summary {
+  margin-top: 18px;
 }
 
 .quiz-list {
@@ -87,6 +136,12 @@ const labelFor = (index: number) =>
   background: #fff;
   font-weight: 800;
   cursor: pointer;
+}
+
+.quiz-summary {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 @media (max-width: 720px) {

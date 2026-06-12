@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -16,14 +17,16 @@ import (
 )
 
 type Server struct {
-	router      *gin.Engine
-	db          *pgxpool.Pool
-	catalog     *service.CatalogService
-	parents     *service.ParentService
-	attempts    *service.AttemptService
-	media       *service.MediaService
-	mediaMu     sync.RWMutex
-	mediaAssets map[string]MediaRecord
+	router       *gin.Engine
+	db           *pgxpool.Pool
+	catalog      *service.CatalogService
+	auth         *service.AuthService
+	parents      *service.ParentService
+	attempts     *service.AttemptService
+	media        *service.MediaService
+	achievements *service.AchievementService
+	mediaMu      sync.RWMutex
+	mediaAssets  map[string]MediaRecord
 }
 
 type MediaRecord struct {
@@ -36,32 +39,68 @@ type MediaRecord struct {
 	ExerciseAttempt string
 }
 
-func NewServer(db *pgxpool.Pool) *Server {
+func NewServer(db *pgxpool.Pool, jwtSecret string, allowedOrigins ...string) *Server {
 	router := gin.Default()
-	var childrenRepo *postgres.ChildrenRepository
-	var attemptsRepo *postgres.AttemptsRepository
-	var dashboardRepo *postgres.DashboardRepository
-	var mediaRepo *postgres.MediaRepository
+	localStore := service.NewLocalStore()
+	var childrenRepo service.ChildrenRepository
+	var attemptsRepo service.AttemptsRepository
+	var catalogRepo service.CatalogRepository
+	var dashboardRepo service.DashboardRepository
+	var mediaRepo service.MediaRepository
+	var authRepo service.AuthRepository
+	var parentRepo service.ParentProfileRepository
+	var achievementRepo service.AchievementRepository
 	if db != nil {
 		childrenRepo = postgres.NewChildrenRepository(db)
 		attemptsRepo = postgres.NewAttemptsRepository(db)
+		catalogRepo = postgres.NewCatalogRepository(db)
 		dashboardRepo = postgres.NewDashboardRepository(db)
 		mediaRepo = postgres.NewMediaRepository(db)
+		authRepository := postgres.NewAuthRepository(db)
+		authRepo = authRepository
+		parentRepo = authRepository
+		achievementRepo = postgres.NewAchievementRepository(db)
 	}
 	server := &Server{
-		router:      router,
-		db:          db,
-		catalog:     service.NewCatalogService(),
-		parents:     service.NewParentService(childrenRepo, dashboardRepo),
-		attempts:    service.NewAttemptService(attemptsRepo),
-		media:       service.NewMediaService(mediaRepo),
-		mediaAssets: map[string]MediaRecord{},
+		router:       router,
+		db:           db,
+		catalog:      service.NewCatalogService(catalogRepo, localStore),
+		auth:         service.NewAuthService(authRepo, localStore, jwtSecret),
+		parents:      service.NewParentService(parentRepo, childrenRepo, dashboardRepo, localStore),
+		attempts:     service.NewAttemptService(attemptsRepo, localStore),
+		media:        service.NewMediaService(mediaRepo, localStore),
+		achievements: service.NewAchievementService(achievementRepo, localStore),
+		mediaAssets:  map[string]MediaRecord{},
 	}
 
+	server.registerMiddleware(allowedOrigins)
 	server.registerStatic()
 	server.registerRoutes()
 
 	return server
+}
+
+func (s *Server) registerMiddleware(allowedOrigins []string) {
+	normalized := normalizeAllowedOrigins(allowedOrigins)
+
+	s.router.Use(func(c *gin.Context) {
+		origin := strings.TrimSpace(c.GetHeader("Origin"))
+		if origin != "" && isOriginAllowed(origin, normalized) {
+			c.Header("Access-Control-Allow-Origin", origin)
+			c.Header("Access-Control-Allow-Credentials", "true")
+			c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type, Accept, Origin")
+			c.Header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
+			c.Header("Vary", "Origin")
+		}
+
+		if c.Request.Method == http.MethodOptions {
+			c.Status(http.StatusNoContent)
+			c.Abort()
+			return
+		}
+
+		c.Next()
+	})
 }
 
 func (s *Server) registerStatic() {
@@ -169,4 +208,45 @@ func (m MediaRecord) toAsset() map[string]string {
 		"child_id":            m.ChildID,
 		"exercise_attempt_id": m.ExerciseAttempt,
 	}
+}
+
+func normalizeAllowedOrigins(origins []string) []string {
+	fallbacks := []string{
+		"http://localhost:3000",
+		"http://127.0.0.1:3000",
+		"http://localhost:3001",
+		"http://127.0.0.1:3001",
+		"http://localhost:8080",
+		"http://127.0.0.1:8080",
+	}
+
+	seen := map[string]struct{}{}
+	normalized := make([]string, 0, len(origins)+len(fallbacks))
+
+	for _, candidate := range append(origins, fallbacks...) {
+		for _, part := range strings.Split(candidate, ",") {
+			origin := strings.TrimSpace(part)
+			if origin == "" {
+				continue
+			}
+			if _, ok := seen[origin]; ok {
+				continue
+			}
+
+			seen[origin] = struct{}{}
+			normalized = append(normalized, origin)
+		}
+	}
+
+	return normalized
+}
+
+func isOriginAllowed(origin string, allowed []string) bool {
+	for _, candidate := range allowed {
+		if candidate == origin {
+			return true
+		}
+	}
+
+	return false
 }

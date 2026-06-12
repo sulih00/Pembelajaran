@@ -6,34 +6,36 @@ defineProps<{
     summary: string
     bullets: string[]
     accent: string
+    route: string
+    status?: 'live' | 'localhost' | 'next'
   }[]
 }>()
+
+const statusLabel = {
+  live: 'Siap dipakai',
+  localhost: 'Mode localhost',
+  next: 'Tahap berikutnya'
+}
 </script>
 
 <template>
   <section class="shell section">
-    <div class="heading">
-      <div>
-        <h2 class="section-title">Peta Modul Pembelajaran</h2>
-        <p class="section-copy">
-          Semua area besar dari README sudah dipetakan sebagai kerangka produk, jadi perbaikan
-          berikutnya bisa fokus ke kualitas tiap modul tanpa kehilangan arah sistem.
-        </p>
-      </div>
-    </div>
-
     <div class="grid-three">
       <article
         v-for="module in modules"
         :key="module.id"
         class="glass section-card module-card"
       >
-        <div class="module-badge" :style="{ background: module.accent }"></div>
-        <h3>{{ module.title }}</h3>
+        <div class="module-head">
+          <div class="badge" :style="{ background: module.accent }"></div>
+          <span class="status-pill">{{ statusLabel[module.status || 'localhost'] }}</span>
+        </div>
+        <h2>{{ module.title }}</h2>
         <p>{{ module.summary }}</p>
         <ul>
           <li v-for="bullet in module.bullets" :key="bullet">{{ bullet }}</li>
         </ul>
+        <NuxtLink class="cta cta-primary module-link" :to="module.route">Buka Modul</NuxtLink>
       </article>
     </div>
   </section>
@@ -44,23 +46,35 @@ defineProps<{
   padding: 18px 0;
 }
 
-.heading {
-  margin-bottom: 18px;
-}
-
 .module-card {
   display: grid;
   gap: 12px;
   align-content: start;
 }
 
-.module-badge {
+.module-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.badge {
   width: 58px;
   height: 58px;
   border-radius: 18px;
 }
 
-.module-card h3 {
+.status-pill {
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.76);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+
+.module-card h2 {
   margin: 0;
   font-size: 1.45rem;
   font-family: var(--font-display);
@@ -77,5 +91,10 @@ defineProps<{
   padding-left: 18px;
   color: var(--muted);
   line-height: 1.8;
+}
+
+.module-link {
+  display: inline-flex;
+  justify-content: center;
 }
 </style>

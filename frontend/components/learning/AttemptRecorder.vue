@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useApi } from '~/composables/useApi'
+import { useBackendMode } from '~/composables/useBackendMode'
+import { useBackendFallbacks } from '~/composables/useBackendFallbacks'
 import { useChildrenContext } from '~/composables/useChildrenContext'
 
 type AttemptPayload = {
@@ -22,7 +24,9 @@ type AttemptResponse = {
 
 const props = defineProps<{
   childId?: string
-  exerciseId: string
+  exerciseId?: string
+  exerciseSlug?: string
+  fallbackExerciseId?: string
   buttonLabel?: string
   payload?: AttemptPayload
 }>()
@@ -32,11 +36,54 @@ const emit = defineEmits<{
 }>()
 
 const { apiFetch } = useApi()
+const { backendFallbacksEnabled } = useBackendMode()
+const { exercisesBySlug } = useBackendFallbacks()
 const { activeChildId, activeChild } = await useChildrenContext()
 const state = ref<'idle' | 'saving' | 'saved' | 'fallback'>('idle')
 const lastAttempt = ref<AttemptResponse | null>(null)
 
+type ExerciseResponse = {
+  exercises: {
+    id: string
+    title: string
+    difficulty: number
+    kind: string
+  }[]
+}
+
 const resolvedChildId = computed(() => props.childId || activeChildId.value)
+const fallbackExercises = computed(() => {
+  if (!props.exerciseSlug) {
+    return []
+  }
+
+  return exercisesBySlug[props.exerciseSlug] || []
+})
+const { data: exercisesData } = await useAsyncData(
+  () => `attempt-recorder-${props.exerciseSlug || props.exerciseId || 'manual'}`,
+  async () => {
+    if (!props.exerciseSlug || props.exerciseId) {
+      return { exercises: [] }
+    }
+
+    try {
+      return await apiFetch<ExerciseResponse>(`/learning/tracks/${props.exerciseSlug}/exercises`)
+    } catch {
+      if (!backendFallbacksEnabled.value) {
+        throw new Error(`exercise options unavailable for ${props.exerciseSlug}`)
+      }
+
+      return { exercises: fallbackExercises.value }
+    }
+  }
+)
+const resolvedExerciseId = computed(() => {
+  if (props.exerciseId) {
+    return props.exerciseId
+  }
+
+  return exercisesData.value?.exercises?.[0]?.id || props.fallbackExerciseId || fallbackExercises.value[0]?.id || ''
+})
 const resolvedPayload = computed(() => ({
   score: props.payload?.score ?? 80,
   stars_earned: props.payload?.stars_earned ?? 3,
@@ -50,6 +97,11 @@ const submitAttempt = async () => {
     return
   }
 
+  if (!resolvedExerciseId.value) {
+    state.value = 'fallback'
+    return
+  }
+
   state.value = 'saving'
 
   try {
@@ -57,7 +109,7 @@ const submitAttempt = async () => {
       method: 'POST',
       body: {
         child_id: resolvedChildId.value,
-        exercise_id: props.exerciseId,
+        exercise_id: resolvedExerciseId.value,
         score: resolvedPayload.value.score,
         stars_earned: resolvedPayload.value.stars_earned,
         duration_seconds: resolvedPayload.value.duration_seconds,
@@ -87,6 +139,10 @@ const statusText = computed(() => {
 
   if (!resolvedChildId.value) {
     return 'Pilih profil anak dulu sebelum merekam latihan.'
+  }
+
+  if (!resolvedExerciseId.value) {
+    return 'Latihan belum tersedia dari katalog backend.'
   }
 
   return `Siap merekam hasil latihan untuk ${activeChild.value?.full_name || 'anak aktif'}.`

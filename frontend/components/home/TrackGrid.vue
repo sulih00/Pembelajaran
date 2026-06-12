@@ -10,24 +10,38 @@ defineProps<{
   <section class="shell section">
     <div class="heading">
       <div>
-        <h2 class="section-title">Zona Belajar Utama</h2>
-        <p class="section-copy">
-          Aktivitas dibuat pendek, visual, dan penuh umpan balik agar anak tidak cepat lelah.
-        </p>
+        <span class="eyebrow">Aktivitas Utama</span>
+        <h2 class="section-title">Zona belajar yang bisa diuji sekarang</h2>
       </div>
+      <p class="section-copy">
+        Setiap kartu sudah diberi domain, jenjang, dan status delivery supaya kita mudah memisahkan
+        mana yang benar-benar siap di localhost dan mana yang masih butuh backend lebih dalam.
+      </p>
     </div>
 
-    <div class="grid-two">
+    <div class="track-grid">
       <article
         v-for="track in tracks"
         :key="track.id"
         class="track glass section-card"
       >
-        <div class="icon-wrap" :style="{ background: track.accent }"></div>
-        <h3>{{ track.title }}</h3>
+        <div class="track-head">
+          <div class="icon-wrap" :style="{ background: track.accent }"></div>
+          <div class="track-meta">
+            <span>{{ track.domain }}</span>
+            <strong>{{ track.title }}</strong>
+          </div>
+        </div>
+
         <p>{{ track.description }}</p>
+
+        <div class="track-tags">
+          <span>{{ track.stage }}</span>
+          <span>{{ track.delivery }}</span>
+          <span>{{ track.stars }} bintang</span>
+        </div>
+
         <footer>
-          <span>{{ track.stars }} bintang tersedia</span>
           <NuxtLink :to="track.route">Buka aktivitas</NuxtLink>
         </footer>
       </article>
@@ -41,17 +55,34 @@ defineProps<{
 }
 
 .heading {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 24px;
+  align-items: end;
   margin-bottom: 18px;
+}
+
+.eyebrow {
+  display: inline-flex;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 900;
+}
+
+.track-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .track {
   position: relative;
   overflow: hidden;
   display: grid;
-  gap: 14px;
+  gap: 16px;
+  align-content: start;
 }
 
 .track::after {
@@ -61,39 +92,72 @@ defineProps<{
   width: 160px;
   height: 160px;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.45));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.42));
+}
+
+.track-head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
 }
 
 .icon-wrap {
   width: 66px;
   height: 66px;
   border-radius: 20px;
+  flex: 0 0 auto;
 }
 
-.track h3 {
-  margin: 0;
+.track-meta {
+  display: grid;
+  gap: 4px;
+}
+
+.track-meta span,
+.track p {
+  color: var(--muted);
+}
+
+.track-meta span {
+  font-weight: 900;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.track-meta strong {
   font-size: 1.55rem;
   font-family: var(--font-display);
 }
 
 .track p {
   margin: 0;
-  color: var(--muted);
   line-height: 1.7;
 }
 
-.track footer {
+.track-tags {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
   flex-wrap: wrap;
-  align-items: center;
-  font-weight: 800;
+  gap: 10px;
 }
 
-.track a {
+.track-tags span,
+footer a {
   padding: 10px 14px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.78);
+  font-weight: 800;
+}
+
+footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 960px) {
+  .heading,
+  .track-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

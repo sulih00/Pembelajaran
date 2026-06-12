@@ -7,128 +7,169 @@ import (
 )
 
 type AttemptsRepository interface {
-	ListByChild(ctx context.Context, childID string) ([]models.ExerciseAttempt, error)
-	Create(ctx context.Context, input models.CreateAttemptInput) (models.ExerciseAttempt, error)
-	Complete(ctx context.Context, attemptID string, input models.CompleteAttemptInput) (models.ExerciseAttempt, error)
+	ListByChild(ctx context.Context, parentID string, childID string) ([]models.ExerciseAttempt, error)
+	GetByIDForParent(ctx context.Context, parentID string, attemptID string) (models.ExerciseAttempt, error)
+	CreateForParent(ctx context.Context, parentID string, input models.CreateAttemptInput) (models.ExerciseAttempt, error)
+	UpdateForParent(ctx context.Context, parentID string, attemptID string, input models.UpdateAttemptInput) (models.ExerciseAttempt, error)
+	CompleteForParent(ctx context.Context, parentID string, attemptID string, input models.CompleteAttemptInput) (models.ExerciseAttempt, error)
+	DeleteForParent(ctx context.Context, parentID string, attemptID string) error
 }
 
 type AttemptService struct {
-	repo AttemptsRepository
+	repo       AttemptsRepository
+	localStore *LocalStore
 }
 
-func NewAttemptService(repo AttemptsRepository) *AttemptService {
-	return &AttemptService{repo: repo}
+func NewAttemptService(repo AttemptsRepository, localStore *LocalStore) *AttemptService {
+	return &AttemptService{repo: repo, localStore: localStore}
 }
 
-func (s *AttemptService) Attempts(ctx context.Context, childID string) ([]models.ExerciseAttempt, error) {
+func (s *AttemptService) Attempts(ctx context.Context, parentID string, childID string) ([]models.ExerciseAttempt, error) {
 	if s.repo == nil {
-		return s.fallbackAttempts(childID), nil
+		return s.fallbackAttempts(parentID, childID), nil
 	}
 
-	attempts, err := s.repo.ListByChild(ctx, childID)
+	attempts, err := s.repo.ListByChild(ctx, parentID, childID)
 	if shouldUseFallback(err) {
-		return s.fallbackAttempts(childID), nil
+		return s.fallbackAttempts(parentID, childID), nil
 	}
 
 	return attempts, err
 }
 
-func (s *AttemptService) Create(ctx context.Context, input models.CreateAttemptInput) (models.ExerciseAttempt, error) {
+func (s *AttemptService) Create(ctx context.Context, parentID string, input models.CreateAttemptInput) (models.ExerciseAttempt, error) {
 	if s.repo == nil {
-		return models.ExerciseAttempt{
-			ID:              "attempt-new",
-			ChildID:         input.ChildID,
-			ExerciseID:      input.ExerciseID,
-			Score:           input.Score,
-			StarsEarned:     input.StarsEarned,
-			DurationSeconds: input.DurationSeconds,
-			Status:          statusFromCompleted(input.Completed),
-		}, nil
+		return s.createFallbackAttempt(parentID, input)
 	}
 
-	attempt, err := s.repo.Create(ctx, input)
+	attempt, err := s.repo.CreateForParent(ctx, parentID, input)
 	if shouldUseFallback(err) {
-		return models.ExerciseAttempt{
-			ID:              "attempt-new",
-			ChildID:         input.ChildID,
-			ExerciseID:      input.ExerciseID,
-			Score:           input.Score,
-			StarsEarned:     input.StarsEarned,
-			DurationSeconds: input.DurationSeconds,
-			Status:          statusFromCompleted(input.Completed),
-		}, nil
+		return s.createFallbackAttempt(parentID, input)
 	}
 
 	return attempt, err
 }
 
-func (s *AttemptService) Complete(ctx context.Context, attemptID string, input models.CompleteAttemptInput) (models.ExerciseAttempt, error) {
+func (s *AttemptService) AttemptByID(ctx context.Context, parentID string, attemptID string) (models.ExerciseAttempt, error) {
 	if s.repo == nil {
-		return models.ExerciseAttempt{
-			ID:              attemptID,
-			ChildID:         "child-1",
-			ExerciseID:      "ex-trace-a",
-			Score:           valueOrZero(input.Score),
-			StarsEarned:     valueOrIntZero(input.StarsEarned),
-			DurationSeconds: valueOrIntZero(input.DurationSeconds),
-			Status:          "completed",
-		}, nil
+		return s.findFallbackAttempt(parentID, attemptID)
 	}
 
-	attempt, err := s.repo.Complete(ctx, attemptID, input)
+	attempt, err := s.repo.GetByIDForParent(ctx, parentID, attemptID)
 	if shouldUseFallback(err) {
-		return models.ExerciseAttempt{
-			ID:              attemptID,
-			ChildID:         "child-1",
-			ExerciseID:      "ex-trace-a",
-			Score:           valueOrZero(input.Score),
-			StarsEarned:     valueOrIntZero(input.StarsEarned),
-			DurationSeconds: valueOrIntZero(input.DurationSeconds),
-			Status:          "completed",
-		}, nil
+		return s.findFallbackAttempt(parentID, attemptID)
 	}
 
 	return attempt, err
+}
+
+func (s *AttemptService) Update(ctx context.Context, parentID string, attemptID string, input models.UpdateAttemptInput) (models.ExerciseAttempt, error) {
+	if s.repo == nil {
+		return s.updateFallbackAttempt(parentID, attemptID, input)
+	}
+
+	attempt, err := s.repo.UpdateForParent(ctx, parentID, attemptID, input)
+	if shouldUseFallback(err) {
+		return s.updateFallbackAttempt(parentID, attemptID, input)
+	}
+
+	return attempt, err
+}
+
+func (s *AttemptService) Complete(ctx context.Context, parentID string, attemptID string, input models.CompleteAttemptInput) (models.ExerciseAttempt, error) {
+	if s.repo == nil {
+		return s.completeFallbackAttempt(parentID, attemptID, input)
+	}
+
+	attempt, err := s.repo.CompleteForParent(ctx, parentID, attemptID, input)
+	if shouldUseFallback(err) {
+		return s.completeFallbackAttempt(parentID, attemptID, input)
+	}
+
+	return attempt, err
+}
+
+func (s *AttemptService) Delete(ctx context.Context, parentID string, attemptID string) error {
+	if s.repo == nil {
+		if s.deleteFallbackAttempt(parentID, attemptID) {
+			return nil
+		}
+		return ErrInvalidAccessToken
+	}
+
+	err := s.repo.DeleteForParent(ctx, parentID, attemptID)
+	if shouldUseFallback(err) {
+		if s.deleteFallbackAttempt(parentID, attemptID) {
+			return nil
+		}
+		return ErrInvalidAccessToken
+	}
+
+	return err
 }
 
 func (s *AttemptService) LatestMedia() []models.MediaAsset {
-	return []models.MediaAsset{
-		{
-			ID:        "media-1",
-			AssetType: "coloring-result",
-			PublicURL: "https://cdn.example.com/playlab/coloring/result-1.png",
-			MimeType:  "image/png",
-		},
-		{
-			ID:        "media-2",
-			AssetType: "tracing-result",
-			PublicURL: "https://cdn.example.com/playlab/tracing/result-2.png",
-			MimeType:  "image/png",
-		},
-	}
+	return s.localStore.MediaByChild("")
 }
 
-func (s *AttemptService) fallbackAttempts(childID string) []models.ExerciseAttempt {
-	return []models.ExerciseAttempt{
-		{
-			ID:              "attempt-1",
-			ChildID:         childID,
-			ExerciseID:      "ex-trace-a",
-			Score:           88,
-			StarsEarned:     3,
-			DurationSeconds: 180,
-			Status:          "completed",
-		},
-		{
-			ID:              "attempt-2",
-			ChildID:         childID,
-			ExerciseID:      "ex-count-apples",
-			Score:           92,
-			StarsEarned:     4,
-			DurationSeconds: 150,
-			Status:          "completed",
-		},
+func (s *AttemptService) fallbackAttempts(parentID string, childID string) []models.ExerciseAttempt {
+	if child, ok := s.localStore.FindChild(childID); !ok || child.ParentID != parentID {
+		return []models.ExerciseAttempt{}
 	}
+
+	return s.localStore.AttemptsByChild(childID)
+}
+
+func (s *AttemptService) createFallbackAttempt(parentID string, input models.CreateAttemptInput) (models.ExerciseAttempt, error) {
+	child, ok := s.localStore.FindChild(input.ChildID)
+	if !ok || child.ParentID != parentID {
+		return models.ExerciseAttempt{}, ErrInvalidAccessToken
+	}
+
+	return s.localStore.CreateAttempt(input), nil
+}
+
+func (s *AttemptService) findFallbackAttempt(parentID string, attemptID string) (models.ExerciseAttempt, error) {
+	attempt, ok := s.localStore.FindAttempt(attemptID)
+	if !ok {
+		return models.ExerciseAttempt{}, ErrInvalidAccessToken
+	}
+
+	child, ok := s.localStore.FindChild(attempt.ChildID)
+	if !ok || child.ParentID != parentID {
+		return models.ExerciseAttempt{}, ErrInvalidAccessToken
+	}
+
+	return attempt, nil
+}
+
+func (s *AttemptService) updateFallbackAttempt(parentID string, attemptID string, input models.UpdateAttemptInput) (models.ExerciseAttempt, error) {
+	if _, err := s.findFallbackAttempt(parentID, attemptID); err != nil {
+		return models.ExerciseAttempt{}, err
+	}
+
+	attempt, ok := s.localStore.UpdateAttempt(attemptID, input)
+	if !ok {
+		return models.ExerciseAttempt{}, ErrInvalidAccessToken
+	}
+
+	return attempt, nil
+}
+
+func (s *AttemptService) completeFallbackAttempt(parentID string, attemptID string, input models.CompleteAttemptInput) (models.ExerciseAttempt, error) {
+	if _, err := s.findFallbackAttempt(parentID, attemptID); err != nil {
+		return models.ExerciseAttempt{}, err
+	}
+
+	return s.localStore.CompleteAttempt(attemptID, input), nil
+}
+
+func (s *AttemptService) deleteFallbackAttempt(parentID string, attemptID string) bool {
+	if _, err := s.findFallbackAttempt(parentID, attemptID); err != nil {
+		return false
+	}
+
+	return s.localStore.DeleteAttempt(attemptID)
 }
 
 func statusFromCompleted(completed bool) string {

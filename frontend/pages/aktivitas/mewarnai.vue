@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import AppShell from '~/components/layout/AppShell.vue'
+import AttemptHistory from '~/components/learning/AttemptHistory.vue'
 import AttemptRecorder from '~/components/learning/AttemptRecorder.vue'
 import ColoringStudio from '~/components/learning/ColoringStudio.vue'
 import ExerciseFeed from '~/components/learning/ExerciseFeed.vue'
@@ -17,7 +18,9 @@ type AttemptResponse = {
 
 const { exercisesBySlug } = useBackendFallbacks()
 const studioRef = ref<ColoringStudioRef | null>(null)
+const historyRef = ref<{ refresh: () => Promise<void> } | null>(null)
 const latestAttemptId = ref('')
+const selectedExerciseId = ref('')
 const coloringPayload = ref({
   score: 45,
   stars_earned: 1,
@@ -38,6 +41,7 @@ const getColoringDataUrl = () => {
 
 const handleAttemptSaved = (attempt: AttemptResponse) => {
   latestAttemptId.value = attempt.id
+  historyRef.value?.refresh()
 }
 </script>
 
@@ -50,7 +54,11 @@ const handleAttemptSaved = (attempt: AttemptResponse) => {
     <section class="shell section">
       <div class="grid-two">
         <article class="glass section-card">
-          <ExerciseFeed slug="mewarnai" :fallback-exercises="exercisesBySlug.mewarnai" />
+          <ExerciseFeed
+            v-model:selected-exercise-id="selectedExerciseId"
+            slug="mewarnai"
+            :fallback-exercises="exercisesBySlug.mewarnai"
+          />
         </article>
         <article class="glass section-card">
           <h2 class="section-title">Rekam Aktivitas</h2>
@@ -58,7 +66,9 @@ const handleAttemptSaved = (attempt: AttemptResponse) => {
             Tombol ini sekarang memakai hasil sesi nyata: jumlah sapuan, durasi, dan skor turunan dari aktivitas mewarnai.
           </p>
           <AttemptRecorder
-            exercise-id="ex-color-animal"
+            :exercise-id="selectedExerciseId"
+            exercise-slug="mewarnai"
+            fallback-exercise-id="ex-color-animal"
             button-label="Rekam Hasil Mewarnai"
             :payload="coloringPayload"
             @saved="handleAttemptSaved"
@@ -71,6 +81,16 @@ const handleAttemptSaved = (attempt: AttemptResponse) => {
           />
         </article>
       </div>
+
+      <div class="lower-grid">
+        <article class="glass section-card">
+          <AttemptHistory
+            ref="historyRef"
+            :exercise-id="selectedExerciseId"
+            title="Riwayat Mewarnai dari Endpoint"
+          />
+        </article>
+      </div>
     </section>
   </AppShell>
 </template>
@@ -78,5 +98,9 @@ const handleAttemptSaved = (attempt: AttemptResponse) => {
 <style scoped>
 .section {
   padding: 18px 0;
+}
+
+.lower-grid {
+  margin-top: 18px;
 }
 </style>

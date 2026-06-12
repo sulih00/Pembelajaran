@@ -15,7 +15,7 @@ func NewDashboardRepository(db *pgxpool.Pool) *DashboardRepository {
 	return &DashboardRepository{db: db}
 }
 
-func (r *DashboardRepository) SummaryByChild(ctx context.Context, childID string) (models.DashboardSummary, error) {
+func (r *DashboardRepository) SummaryByChild(ctx context.Context, parentID string, childID string) (models.DashboardSummary, error) {
 	var summary models.DashboardSummary
 	err := r.db.QueryRow(ctx, `
 		select
@@ -27,8 +27,9 @@ func (r *DashboardRepository) SummaryByChild(ctx context.Context, childID string
 		from children c
 		left join exercise_attempts ea on ea.child_id = c.id
 		where c.id::text = $1
+		  and c.parent_id::text = $2
 		group by c.id, c.learning_level
-	`, childID).Scan(
+	`, childID, parentID).Scan(
 		&summary.ChildID,
 		&summary.StarsToday,
 		&summary.DurationMinutes,

@@ -47,12 +47,40 @@ export type ChildProfile = {
 export const useBackendFallbacks = () => {
   const { tracks } = useLearningData()
 
-  const dashboardSummary: DashboardSummary = {
-    child_id: 'child-1',
-    stars_today: 7,
-    duration_minutes: 22,
-    completed_lessons: 5,
-    current_level: 2
+  const children: ChildProfile[] = [
+    {
+      id: 'child-1',
+      parent_id: 'parent-1',
+      full_name: 'Naya',
+      birth_date: '2021-03-17',
+      learning_level: 2,
+      avatar_url: '/avatars/naya.png'
+    },
+    {
+      id: 'child-2',
+      parent_id: 'parent-1',
+      full_name: 'Raka',
+      birth_date: '2020-08-02',
+      learning_level: 3,
+      avatar_url: '/avatars/raka.png'
+    }
+  ]
+
+  const dashboardSummaries: Record<string, DashboardSummary> = {
+    'child-1': {
+      child_id: 'child-1',
+      stars_today: 7,
+      duration_minutes: 22,
+      completed_lessons: 5,
+      current_level: 2
+    },
+    'child-2': {
+      child_id: 'child-2',
+      stars_today: 9,
+      duration_minutes: 29,
+      completed_lessons: 6,
+      current_level: 3
+    }
   }
 
   const dashboardActivities: Attempt[] = [
@@ -73,25 +101,39 @@ export const useBackendFallbacks = () => {
       stars_earned: 4,
       duration_seconds: 150,
       status: 'completed'
-    }
-  ]
-
-  const recommendations = [
-    'Lanjutkan tracing huruf B dan C',
-    'Coba sesi berhitung dengan buah',
-    'Putar audio vokal untuk penguatan membaca'
-  ]
-
-  const children: ChildProfile[] = [
+    },
     {
-      id: 'child-1',
-      parent_id: 'parent-1',
-      full_name: 'Naya',
-      birth_date: '2021-03-17',
-      learning_level: 2,
-      avatar_url: '/avatars/naya.png'
+      id: 'attempt-3',
+      child_id: 'child-2',
+      exercise_id: 'ex-read-ba',
+      score: 90,
+      stars_earned: 4,
+      duration_seconds: 210,
+      status: 'completed'
+    },
+    {
+      id: 'attempt-4',
+      child_id: 'child-2',
+      exercise_id: 'ex-guess-animal',
+      score: 84,
+      stars_earned: 3,
+      duration_seconds: 160,
+      status: 'completed'
     }
   ]
+
+  const recommendationsByChild: Record<string, string[]> = {
+    'child-1': [
+      'Lanjutkan tracing huruf B dan C',
+      'Coba sesi berhitung dengan buah',
+      'Putar audio vokal untuk penguatan membaca'
+    ],
+    'child-2': [
+      'Naikkan puzzle ke level tiga potongan',
+      'Lanjut ke suku kata BI dan BU',
+      'Ulangi hitung benda sebelum tambah-kurang'
+    ]
+  }
 
   const trackCatalog: LearningTrack[] = tracks
 
@@ -136,8 +178,61 @@ export const useBackendFallbacks = () => {
       storage_key: 'tmp_uploads/example-tracing.png',
       child_id: 'child-1',
       exercise_attempt_id: 'attempt-2'
+    },
+    {
+      id: 'media-3',
+      asset_type: 'reading-progress',
+      public_url: '/uploads/example-reading.png',
+      mime_type: 'image/png',
+      storage_key: 'tmp_uploads/example-reading.png',
+      child_id: 'child-2',
+      exercise_attempt_id: 'attempt-3'
     }
   ]
 
-  return { dashboardSummary, dashboardActivities, recommendations, trackCatalog, exercisesBySlug, children, mediaAssets }
+  const getDashboardSummary = (childId?: string) => {
+    if (childId && dashboardSummaries[childId]) {
+      return dashboardSummaries[childId]
+    }
+
+    return dashboardSummaries['child-1']
+  }
+
+  const getRecommendations = (childId?: string) => {
+    if (childId && recommendationsByChild[childId]) {
+      return recommendationsByChild[childId]
+    }
+
+    return recommendationsByChild['child-1']
+  }
+
+  const getActivities = (childId?: string) => {
+    if (!childId) {
+      return dashboardActivities
+    }
+
+    return dashboardActivities.filter((activity) => activity.child_id === childId)
+  }
+
+  const getMediaAssets = (childId?: string) => {
+    if (!childId) {
+      return mediaAssets
+    }
+
+    return mediaAssets.filter((asset) => asset.child_id === childId)
+  }
+
+  return {
+    dashboardSummary: getDashboardSummary(),
+    dashboardActivities,
+    recommendations: getRecommendations(),
+    trackCatalog,
+    exercisesBySlug,
+    children,
+    mediaAssets,
+    getDashboardSummary,
+    getRecommendations,
+    getActivities,
+    getMediaAssets
+  }
 }

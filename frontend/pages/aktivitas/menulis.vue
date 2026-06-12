@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import AppShell from '~/components/layout/AppShell.vue'
+import AttemptHistory from '~/components/learning/AttemptHistory.vue'
 import AttemptRecorder from '~/components/learning/AttemptRecorder.vue'
 import ExerciseFeed from '~/components/learning/ExerciseFeed.vue'
 import MediaUploader from '~/components/learning/MediaUploader.vue'
@@ -17,7 +18,9 @@ type AttemptResponse = {
 
 const { exercisesBySlug } = useBackendFallbacks()
 const studioRef = ref<TracingStudioRef | null>(null)
+const historyRef = ref<{ refresh: () => Promise<void> } | null>(null)
 const latestAttemptId = ref('')
+const selectedExerciseId = ref('')
 const tracingPayload = ref({
   score: 40,
   stars_earned: 1,
@@ -38,6 +41,7 @@ const getTracingDataUrl = () => {
 
 const handleAttemptSaved = (attempt: AttemptResponse) => {
   latestAttemptId.value = attempt.id
+  historyRef.value?.refresh()
 }
 </script>
 
@@ -50,7 +54,11 @@ const handleAttemptSaved = (attempt: AttemptResponse) => {
     <section class="shell section">
       <div class="grid-two">
         <article class="glass section-card">
-          <ExerciseFeed slug="menulis" :fallback-exercises="exercisesBySlug.menulis" />
+          <ExerciseFeed
+            v-model:selected-exercise-id="selectedExerciseId"
+            slug="menulis"
+            :fallback-exercises="exercisesBySlug.menulis"
+          />
         </article>
         <article class="glass section-card">
           <h2 class="section-title">Rekam Aktivitas</h2>
@@ -58,7 +66,9 @@ const handleAttemptSaved = (attempt: AttemptResponse) => {
             Recorder ini sudah memakai skor, progres, dan durasi sesi tracing yang berasal dari kanvas aktif.
           </p>
           <AttemptRecorder
-            exercise-id="ex-trace-a"
+            :exercise-id="selectedExerciseId"
+            exercise-slug="menulis"
+            fallback-exercise-id="ex-trace-a"
             button-label="Rekam Hasil Tracing"
             :payload="tracingPayload"
             @saved="handleAttemptSaved"
@@ -71,6 +81,16 @@ const handleAttemptSaved = (attempt: AttemptResponse) => {
           />
         </article>
       </div>
+
+      <div class="lower-grid">
+        <article class="glass section-card">
+          <AttemptHistory
+            ref="historyRef"
+            :exercise-id="selectedExerciseId"
+            title="Riwayat Tracing dari Endpoint"
+          />
+        </article>
+      </div>
     </section>
   </AppShell>
 </template>
@@ -78,5 +98,9 @@ const handleAttemptSaved = (attempt: AttemptResponse) => {
 <style scoped>
 .section {
   padding: 18px 0;
+}
+
+.lower-grid {
+  margin-top: 18px;
 }
 </style>

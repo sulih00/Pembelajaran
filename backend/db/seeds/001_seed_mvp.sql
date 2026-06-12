@@ -1,5 +1,5 @@
 insert into parents (full_name, email, password_hash)
-values ('Bunda Naya', 'bunda@example.com', 'replace-with-bcrypt-hash')
+values ('Bunda Naya', 'bunda@example.com', '$2a$10$qKQapofxc96IzLbM4REZ/OEDzaUxRcKDRMdBhkP5xF876a/laVZJG')
 on conflict (email) do nothing;
 
 insert into children (parent_id, full_name, birth_date, avatar_url, learning_level)

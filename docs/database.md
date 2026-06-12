@@ -2,7 +2,7 @@
 
 ## Catatan penting
 
-Connection string database tidak boleh ditaruh di repository. Simpan di `.env` backend sebagai `DATABASE_URL`.
+Connection string database tidak boleh ditaruh di repository. Simpan di `.env` lokal project sebagai `DATABASE_URL`, dan gunakan `.env.example` hanya untuk placeholder.
 Karena sekarang memakai Supabase, koneksi sebaiknya memakai connection pooling Supabase (`port 6543`) untuk aplikasi web/backend.
 
 ## Kritik atas perubahan database
@@ -111,7 +111,19 @@ create index idx_media_attempt_id on media_assets(exercise_attempt_id);
 ## Format koneksi yang disarankan
 
 ```env
-DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=require
+DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-1-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=require
 ```
 
 Ganti `<project-ref>` dan `<password>` dari dashboard Supabase project kamu.
+Jika kamu tidak ingin menyimpan URI penuh, backend juga menerima:
+
+```env
+DB_HOST=aws-1-ap-southeast-1.pooler.supabase.com
+DB_PORT=6543
+DB_USER=postgres.<project-ref>
+DB_PASSWORD=<password>
+DB_NAME=postgres
+DB_SSLMODE=require
+```
+
+Pastikan nama database benar-benar ada. Untuk banyak project Supabase, database default-nya tetap `postgres`, jadi jangan mengganti nama DB secara asal.

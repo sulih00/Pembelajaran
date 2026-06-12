@@ -10,57 +10,85 @@ import (
 )
 
 type ChildrenRepository interface {
-	List(ctx context.Context) ([]models.Child, error)
-	GetByID(ctx context.Context, childID string) (models.Child, error)
+	ListByParent(ctx context.Context, parentID string) ([]models.Child, error)
+	GetByIDForParent(ctx context.Context, parentID string, childID string) (models.Child, error)
 	Create(ctx context.Context, input models.CreateChildInput) (models.Child, error)
-	Update(ctx context.Context, childID string, input models.UpdateChildInput) (models.Child, error)
+	UpdateForParent(ctx context.Context, parentID string, childID string, input models.UpdateChildInput) (models.Child, error)
+	DeleteForParent(ctx context.Context, parentID string, childID string) error
+}
+
+type ParentProfileRepository interface {
+	GetByID(ctx context.Context, parentID string) (models.Parent, error)
+	Update(ctx context.Context, parentID string, input models.ParentProfileUpdateInput) (models.Parent, error)
 }
 
 type DashboardRepository interface {
-	SummaryByChild(ctx context.Context, childID string) (models.DashboardSummary, error)
+	SummaryByChild(ctx context.Context, parentID string, childID string) (models.DashboardSummary, error)
 }
 
 type ParentService struct {
+	parentRepo    ParentProfileRepository
 	childrenRepo  ChildrenRepository
 	dashboardRepo DashboardRepository
+	localStore    *LocalStore
 }
 
-func NewParentService(childrenRepo ChildrenRepository, dashboardRepo DashboardRepository) *ParentService {
+func NewParentService(parentRepo ParentProfileRepository, childrenRepo ChildrenRepository, dashboardRepo DashboardRepository, localStore *LocalStore) *ParentService {
 	return &ParentService{
+		parentRepo:    parentRepo,
 		childrenRepo:  childrenRepo,
 		dashboardRepo: dashboardRepo,
+		localStore:    localStore,
 	}
 }
 
-func (s *ParentService) Profile() models.Parent {
-	return models.Parent{
-		ID:       "parent-1",
-		FullName: "Bunda Naya",
-		Email:    "bunda@example.com",
-	}
-}
-
-func (s *ParentService) Children(ctx context.Context) ([]models.Child, error) {
-	if s.childrenRepo == nil {
-		return s.fallbackChildren(), nil
+func (s *ParentService) Profile(ctx context.Context, parentID string) (models.Parent, error) {
+	if s.parentRepo == nil {
+		return s.localStore.ParentProfile(), nil
 	}
 
-	children, err := s.childrenRepo.List(ctx)
+	parent, err := s.parentRepo.GetByID(ctx, parentID)
 	if shouldUseFallback(err) {
-		return s.fallbackChildren(), nil
+		return s.localStore.ParentProfile(), nil
+	}
+
+	return parent, err
+}
+
+func (s *ParentService) UpdateProfile(ctx context.Context, parentID string, input models.ParentProfileUpdateInput) (models.Parent, error) {
+	if s.parentRepo == nil {
+		return s.localStore.UpdateParentProfile(input), nil
+	}
+
+	parent, err := s.parentRepo.Update(ctx, parentID, input)
+	if shouldUseFallback(err) {
+		return s.localStore.UpdateParentProfile(input), nil
+	}
+
+	return parent, err
+}
+
+func (s *ParentService) Children(ctx context.Context, parentID string) ([]models.Child, error) {
+	if s.childrenRepo == nil {
+		return s.fallbackChildren(parentID), nil
+	}
+
+	children, err := s.childrenRepo.ListByParent(ctx, parentID)
+	if shouldUseFallback(err) {
+		return s.fallbackChildren(parentID), nil
 	}
 
 	return children, err
 }
 
-func (s *ParentService) ChildByID(ctx context.Context, childID string) (models.Child, error) {
+func (s *ParentService) ChildByID(ctx context.Context, parentID string, childID string) (models.Child, error) {
 	if s.childrenRepo == nil {
-		return s.findFallbackChild(childID)
+		return s.findFallbackChild(parentID, childID)
 	}
 
-	child, err := s.childrenRepo.GetByID(ctx, childID)
+	child, err := s.childrenRepo.GetByIDForParent(ctx, parentID, childID)
 	if shouldUseFallback(err) {
-		return s.findFallbackChild(childID)
+		return s.findFallbackChild(parentID, childID)
 	}
 
 	return child, err
@@ -68,116 +96,136 @@ func (s *ParentService) ChildByID(ctx context.Context, childID string) (models.C
 
 func (s *ParentService) CreateChild(ctx context.Context, input models.CreateChildInput) (models.Child, error) {
 	if s.childrenRepo == nil {
-		fallback := models.Child{
-			ID:            "child-new",
-			ParentID:      input.ParentID,
-			FullName:      input.FullName,
-			BirthDate:     input.BirthDate,
-			LearningLevel: input.LearningLevel,
-			AvatarURL:     input.AvatarURL,
-		}
-		return fallback, nil
+		return s.localStore.CreateChild(input), nil
 	}
 
 	child, err := s.childrenRepo.Create(ctx, input)
 	if shouldUseFallback(err) {
-		return models.Child{
-			ID:            "child-new",
-			ParentID:      input.ParentID,
-			FullName:      input.FullName,
-			BirthDate:     input.BirthDate,
-			LearningLevel: input.LearningLevel,
-			AvatarURL:     input.AvatarURL,
-		}, nil
+		return s.localStore.CreateChild(input), nil
 	}
 
 	return child, err
 }
 
-func (s *ParentService) UpdateChild(ctx context.Context, childID string, input models.UpdateChildInput) (models.Child, error) {
+func (s *ParentService) UpdateChild(ctx context.Context, parentID string, childID string, input models.UpdateChildInput) (models.Child, error) {
 	if s.childrenRepo == nil {
-		return s.applyFallbackChildUpdate(childID, input)
+		return s.applyFallbackChildUpdate(parentID, childID, input)
 	}
 
-	child, err := s.childrenRepo.Update(ctx, childID, input)
+	child, err := s.childrenRepo.UpdateForParent(ctx, parentID, childID, input)
 	if shouldUseFallback(err) {
-		return s.applyFallbackChildUpdate(childID, input)
+		return s.applyFallbackChildUpdate(parentID, childID, input)
 	}
 
 	return child, err
 }
 
-func (s *ParentService) DashboardSummary(ctx context.Context, childID string) (models.DashboardSummary, error) {
-	if s.dashboardRepo == nil {
-		return s.fallbackDashboardSummary(childID), nil
+func (s *ParentService) DeleteChild(ctx context.Context, parentID string, childID string) error {
+	if s.childrenRepo == nil {
+		if s.applyFallbackChildDelete(parentID, childID) {
+			return nil
+		}
+		return pgx.ErrNoRows
 	}
 
-	summary, err := s.dashboardRepo.SummaryByChild(ctx, childID)
+	err := s.childrenRepo.DeleteForParent(ctx, parentID, childID)
 	if shouldUseFallback(err) {
-		return s.fallbackDashboardSummary(childID), nil
+		if s.applyFallbackChildDelete(parentID, childID) {
+			return nil
+		}
+		return pgx.ErrNoRows
+	}
+
+	return err
+}
+
+func (s *ParentService) DashboardSummary(ctx context.Context, parentID string, childID string) (models.DashboardSummary, error) {
+	if s.dashboardRepo == nil {
+		return s.fallbackDashboardSummary(parentID, childID), nil
+	}
+
+	summary, err := s.dashboardRepo.SummaryByChild(ctx, parentID, childID)
+	if shouldUseFallback(err) {
+		return s.fallbackDashboardSummary(parentID, childID), nil
 	}
 
 	return summary, err
 }
 
-func (s *ParentService) Achievements() []models.Achievement {
-	return []models.Achievement{
-		{ID: "achievement-1", Code: "FIRST_COLORING", Title: "Seniman Kecil", Description: "Menyelesaikan gambar mewarnai pertama."},
-		{ID: "achievement-2", Code: "TRACE_STARTER", Title: "Jari Lincah", Description: "Berhasil menyelesaikan tracing huruf pertama."},
+func (s *ParentService) DefaultChildID(parentID string) string {
+	children := s.localStore.Children()
+	if len(children) == 0 {
+		return ""
 	}
-}
 
-func (s *ParentService) fallbackChildren() []models.Child {
-	return []models.Child{
-		{
-			ID:            "child-1",
-			ParentID:      "parent-1",
-			FullName:      "Naya",
-			BirthDate:     "2021-03-17",
-			LearningLevel: 2,
-			AvatarURL:     "/avatars/naya.png",
-		},
-	}
-}
-
-func (s *ParentService) findFallbackChild(childID string) (models.Child, error) {
-	for _, child := range s.fallbackChildren() {
-		if child.ID == childID {
-			return child, nil
+	for _, child := range children {
+		if child.ParentID == parentID {
+			return child.ID
 		}
+	}
+
+	return ""
+}
+
+func (s *ParentService) fallbackChildren(parentID string) []models.Child {
+	children := s.localStore.Children()
+	filtered := make([]models.Child, 0, len(children))
+	for _, child := range children {
+		if child.ParentID == parentID {
+			filtered = append(filtered, child)
+		}
+	}
+
+	return filtered
+}
+
+func (s *ParentService) findFallbackChild(parentID string, childID string) (models.Child, error) {
+	if child, ok := s.localStore.FindChild(childID); ok {
+		if child.ParentID != parentID {
+			return models.Child{}, pgx.ErrNoRows
+		}
+		return child, nil
 	}
 
 	return models.Child{}, pgx.ErrNoRows
 }
 
-func (s *ParentService) fallbackDashboardSummary(childID string) models.DashboardSummary {
-	return models.DashboardSummary{
-		ChildID:          childID,
-		StarsToday:       7,
-		DurationMinutes:  22,
-		CompletedLessons: 5,
-		CurrentLevel:     2,
+func (s *ParentService) fallbackDashboardSummary(parentID string, childID string) models.DashboardSummary {
+	child, err := s.findFallbackChild(parentID, childID)
+	if err != nil {
+		return models.DashboardSummary{}
 	}
+
+	return s.localStore.DashboardSummary(child.ID)
 }
 
-func (s *ParentService) applyFallbackChildUpdate(childID string, input models.UpdateChildInput) (models.Child, error) {
-	child, err := s.findFallbackChild(childID)
+func (s *ParentService) applyFallbackChildUpdate(parentID string, childID string, input models.UpdateChildInput) (models.Child, error) {
+	child, err := s.findFallbackChild(parentID, childID)
 	if err != nil {
 		return models.Child{}, err
 	}
-	if input.FullName != "" {
-		child.FullName = input.FullName
+
+	updated, ok := s.localStore.UpdateChild(child.ID, input)
+	if !ok {
+		return models.Child{}, pgx.ErrNoRows
 	}
-	if input.BirthDate != "" {
-		child.BirthDate = input.BirthDate
+	return updated, nil
+}
+
+func (s *ParentService) applyFallbackChildDelete(parentID string, childID string) bool {
+	child, err := s.findFallbackChild(parentID, childID)
+	if err != nil {
+		return false
 	}
-	if input.LearningLevel != nil {
-		child.LearningLevel = *input.LearningLevel
+
+	return s.localStore.DeleteChild(child.ID)
+}
+
+func (s *ParentService) Recommendations(parentID string, childID string) []string {
+	if _, err := s.findFallbackChild(parentID, childID); err != nil && s.childrenRepo == nil {
+		return nil
 	}
-	if input.AvatarURL != nil {
-		child.AvatarURL = *input.AvatarURL
-	}
-	return child, nil
+	return s.localStore.Recommendations(childID)
 }
 
 func shouldUseFallback(err error) bool {

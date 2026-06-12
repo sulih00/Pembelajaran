@@ -64,7 +64,14 @@ fitur utama sistem:
 - akses melihat hasil siswa
 
 3. Bank Soal / Aktivitas
-- jenjang: PAUD, TK A, TK B
+- 
+- jenjang: 
+Paud
+- Learning Activities
+- Learning Experiences
+- Observation
+- Development Tracking.
+TK A, TK B
 - kategori: angka, warna, huruf, bentuk, emosi, motorik
 - tipe soal:
   - pilih gambar
@@ -74,6 +81,8 @@ fitur utama sistem:
   - tracing huruf/angka
   - tebak warna
   - menyusun urutan
+  - puzzle sederhana
+  - tebak gambar hewan dengan petunjuk suara
 
 4. Kurikulum Mapping
 - setiap soal dikaitkan ke:
@@ -83,15 +92,7 @@ fitur utama sistem:
   - learning objective
   - tingkat kesulitan
 
-5. Assessment
-- bukan nilai 0–100 saja
-- gunakan:
-  - Belum Berkembang
-  - Mulai Berkembang
-  - Berkembang Sesuai Harapan
-  - Sangat Berkembang
-
-6. Laporan Orang Tua
+5. Laporan Orang Tua
 - progress mingguan
 - kekuatan anak
 - area yang perlu dilatih

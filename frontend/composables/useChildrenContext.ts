@@ -8,18 +8,39 @@ type ChildrenResponse = {
 
 export const useChildrenContext = async () => {
   const { apiFetch } = useApi()
+  const { backendFallbacksEnabled } = useBackendMode()
   const { children: fallbackChildren } = useBackendFallbacks()
-  const selectedChildId = useState<string>('selected-child-id', () => fallbackChildren[0]?.id || '')
+  const selectedChildId = useState<string>('selected-child-id', () => {
+    if (backendFallbacksEnabled.value) {
+      return fallbackChildren[0]?.id || ''
+    }
+
+    return ''
+  })
 
   const { data, pending, refresh } = await useAsyncData('children-context', async () => {
     try {
       return await apiFetch<ChildrenResponse>('/children')
     } catch {
+      if (!backendFallbacksEnabled.value) {
+        throw new Error('children endpoint unavailable')
+      }
+
       return { children: fallbackChildren }
     }
   })
 
-  const children = computed(() => data.value?.children?.length ? data.value.children : fallbackChildren)
+  const children = computed(() => {
+    if (data.value?.children?.length) {
+      return data.value.children
+    }
+
+    if (backendFallbacksEnabled.value) {
+      return fallbackChildren
+    }
+
+    return []
+  })
 
   watch(
     children,
