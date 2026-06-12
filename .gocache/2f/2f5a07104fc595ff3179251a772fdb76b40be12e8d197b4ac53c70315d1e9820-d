@@ -1,0 +1,7 @@
+./achievements.go
+./attempts.go
+./auth.go
+./catalog.go
+./children.go
+./dashboard.go
+./media.go

@@ -1,0 +1,7 @@
+# test log
+getenv TERM
+stat tmp_uploads
+getenv TERM
+stat tmp_uploads
+getenv TERM
+stat tmp_uploads

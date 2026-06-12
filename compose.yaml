@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: playlab-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: playlab
+      POSTGRES_PASSWORD: playlab
+      POSTGRES_DB: playlab_paud
+    ports:
+      - "5432:5432"
+    volumes:
+      - playlab_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U playlab -d playlab_paud"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  playlab_postgres_data:
